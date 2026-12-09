@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GTM Login Tracking Test Site</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;color:#1a1a1a}
+  h1{font-size:1.4rem} .card{border:1px solid #ddd;border-radius:8px;padding:1rem;margin:1rem 0}
+  button{padding:.5rem 1rem;margin-right:.5rem;border:0;border-radius:6px;background:#2563eb;color:#fff;cursor:pointer}
+  button.out{background:#6b7280} button.ghost{background:#fff;color:#2563eb;border:1px solid #2563eb}
+  code,pre{background:#f4f4f5;border-radius:4px;padding:2px 6px;font-size:.85rem}
+  pre{padding:.75rem;max-height:220px;overflow:auto;white-space:pre-wrap}
+  .badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.8rem;font-weight:600}
+  .in{background:#dcfce7;color:#166534}.out{background:#fee2e2;color:#991b1b}
+</style>
+
+<!-- Log every dataLayer push on screen (must come BEFORE GTM) -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  window.__dlLog = [];
+  (function(){
+    var orig = window.dataLayer.push;
+    window.dataLayer.push = function(){
+      for (var i=0;i<arguments.length;i++){
+        var o = arguments[i];
+        if (o && o.event && String(o.event).indexOf('gtm.') !== 0)
+          window.__dlLog.push(new Date().toLocaleTimeString()+'  '+JSON.stringify(o));
+      }
+      return orig.apply(this, arguments);
+    };
+  })();
+</script>
+
+<!-- Google Tag Manager: REPLACE GTM-XXXXXXX with your container ID -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-XXXXXXX');</script>
+</head>
+<body>
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-XXXXXXX" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+<h1>Login tracking test site</h1>
+<p>Simulates a site whose only auth signal is the <code>login_status</code> cookie
+(<code>loggedin</code> / <code>loggedout</code>).</p>
+
+<div class="card">
+  <p>Current cookie: <span id="status" class="badge out">loggedout</span></p>
+  <button id="login">Log in (no reload)</button>
+  <button id="logout" class="out">Log out (no reload)</button>
+  <button id="reload" class="ghost">Reload page</button>
+  <button id="clear" class="ghost">Clear all test cookies</button>
+</div>
+
+<div class="card">
+  <strong>Cookies</strong>
+  <pre id="cookies"></pre>
+  <strong>dataLayer events (login / logout)</strong>
+  <pre id="log">none yet</pre>
+</div>
+
+<script>
+  function setC(n,v){ document.cookie = n+'='+v+'; path=/; max-age=31536000; SameSite=Lax'; }
+  function delC(n){ document.cookie = n+'=; path=/; max-age=0'; }
+  function getC(n){ var m=document.cookie.match('(?:^|; )'+n+'=([^;]*)'); return m?m[1]:''; }
+  function render(){
+    var v = getC('login_status') || '(not set)';
+    var s = document.getElementById('status');
+    s.textContent = v; s.className = 'badge ' + (v==='loggedin'?'in':'out');
+    document.getElementById('cookies').textContent =
+      'login_status   = ' + (getC('login_status')||'(not set)') + '\n' +
+      '_gtm_last_auth = ' + (getC('_gtm_last_auth')||'(not set)');
+    document.getElementById('log').textContent = window.__dlLog.join('\n') || 'none yet';
+  }
+  if (!getC('login_status')) setC('login_status','loggedout');
+  document.getElementById('login').onclick  = function(){ setC('login_status','loggedin'); render(); };
+  document.getElementById('logout').onclick = function(){ setC('login_status','loggedout'); render(); };
+  document.getElementById('reload').onclick = function(){ location.reload(); };
+  document.getElementById('clear').onclick  = function(){ delC('login_status'); delC('_gtm_last_auth'); location.reload(); };
+  setInterval(render, 500); render();
+</script>
+</body>
+</html>
